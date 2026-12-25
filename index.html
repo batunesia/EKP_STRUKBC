@@ -499,7 +499,22 @@ try { const s = JSON.parse(localStorage.getItem('struk') || '{}'); SIMPAN.forEac
 SIMPAN.forEach(i => el(i).addEventListener('change', () => {
   try { localStorage.setItem('struk', JSON.stringify(Object.fromEntries(SIMPAN.map(k => [k, el(k).value])))); } catch(e) {}
 }));
-renderReceipt();
+// pratinjau = gambar yang sama dengan hasil cetak, supaya sama di semua HP
+const pratinjauHtml = renderReceipt;
+renderReceipt = function(){
+  const r = el('receipt'), huruf = el('font').value;
+  r.classList.toggle('p58', el('paper').value === '58');
+  Promise.all([document.fonts.load(`400 20px ${huruf}`), document.fonts.load(`700 20px ${huruf}`)]).then(() => {
+    const c = gambarStruk(el('paper').value === '58' ? 3 : 2);
+    c.style.cssText = 'display:block;width:100%;height:auto';
+    r.replaceChildren(c);
+  });
+};
+// pendengar lama masih menunjuk ke versi HTML, jadi gambar ulang sesudahnya
+document.querySelectorAll('input, select').forEach(x => ['input','change'].forEach(n => {
+  x.removeEventListener(n, pratinjauHtml); x.addEventListener(n, renderReceipt);
+}));
+setTimeout(() => renderReceipt());
 
 function bungkus(t, L=32){
   const out = []; let s = String(t);
@@ -526,6 +541,7 @@ function barisStruk(){
   kv('Karyawan', v('txCashier') || '-');
   garis();
   let total = 0, jml = 0;
+  if(!items.length) B.push({t:'Belum ada item', tengah:true});
   items.forEach(it => {
     total += it.price * it.qty; jml += it.qty;
     teks(it.name, {tebal:true}); if(it.level) teks(it.level, {tebal:true});
@@ -551,13 +567,13 @@ const JALUR = {
   'j': ['M17 55H32V111C32 120 27 124 21 124C16 124 13 122 11 118', [31,37]]
 };
 
-function gambarStruk(){
+function gambarStruk(k=1){
   const lebar = el('paper').value === '58' ? 384 : 576;
   const em = lebar / 16, px = em * 2, H = Math.round(em * 1.22);
   const keluarga = el('font').value;
   const B = barisStruk();
   const c = document.createElement('canvas');
-  c.width = lebar; c.height = B.reduce((s,b) => s + H * (b.tinggi ? 2 : 1), 0);
+  c.width = lebar * k; c.height = B.reduce((s,b) => s + H * (b.tinggi ? 2 : 1), 0) * k;
   const g = c.getContext('2d');
   g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = g.strokeStyle = '#000'; g.textBaseline = 'alphabetic';
@@ -565,7 +581,7 @@ function gambarStruk(){
   for(const b of B){
     const skala = b.jenis === 'ringkas' ? .9 : b.jenis === 'grand' ? .92 : 1;
     const F = px * skala, lebarTeks = s => g.measureText(s).width;
-    g.setTransform(.5, 0, 0, b.tinggi ? 1 : .5, 0, y);
+    g.setTransform(.5 * k, 0, 0, (b.tinggi ? 1 : .5) * k, 0, y * k);
     g.font = `${b.tebal ? 700 : 400} ${F}px ${keluarga}`;
     const dasar = H + F * .36;
     const tulis = (s, x) => {
