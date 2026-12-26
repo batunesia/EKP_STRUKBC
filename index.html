@@ -506,7 +506,7 @@ renderReceipt = function(){
   r.classList.toggle('p58', el('paper').value === '58');
   Promise.all([document.fonts.load(`400 20px ${huruf}`), document.fonts.load(`700 20px ${huruf}`)]).then(() => {
     const c = gambarStruk(el('paper').value === '58' ? 3 : 2);
-    c.style.cssText = 'display:block;width:100%;height:auto;opacity:.9';
+    c.style.cssText = 'display:block;width:100%;height:auto;opacity:.8';
     r.replaceChildren(c);
   });
 };
@@ -532,9 +532,9 @@ function barisStruk(){
   const garis = () => B.push({t:'-'.repeat(32)});
   const jumlah = (label, nilai) => B.push({jenis:'ringkas', label:label+' :', t:String(nilai)});
   const kv = (k, val, w=11) => teks(k.padEnd(w) + ': ' + val, {info: w === 11});
-  teks(v('shopName') || 'Nama Toko', {tengah:true, tinggi:true, tebalkan:.018});
+  teks(v('shopName') || 'Nama Toko', {tengah:true, tinggi:true, tebalkan:-.006});
   teks(v('shopAddr'), {tengah:true});
-  if(v('shopCode')) teks(v('shopCode'), {tengah:true, tebalkan:.02});
+  if(v('shopCode')) teks(v('shopCode'), {tengah:true, tebalkan:-.006});
   B.push({t:''}); garis();
   kv('Pelanggan', v('txCustomer') || '-');
   kv('Transaksi', fmtDate(v('txDate') || new Date()));
@@ -544,7 +544,7 @@ function barisStruk(){
   if(!items.length) B.push({t:'Belum ada item', tengah:true});
   items.forEach(it => {
     total += it.price * it.qty; jml += it.qty;
-    teks(it.name, {tebalkan:.018}); if(it.level) teks(it.level, {tebalkan:.018});
+    teks(it.name, {tebalkan:.006}); if(it.level) teks(it.level, {tebalkan:.006});
     const kiri = ` ${it.qty} PCS x ${rupiah(it.price)}`, kanan = rupiah(it.price * it.qty);
     const rapat = kiri.length + kanan.length > 30 ? kiri.trim() : kiri;
     if(rapat.length + kanan.length <= 30) B.push({t: rapat + kanan.padStart(32 - rapat.length)});
@@ -552,7 +552,7 @@ function barisStruk(){
   });
   const T = rupiah(total);
   garis(); jumlah('Jumlah Item', jml); garis(); jumlah('Subtotal', T); garis(); jumlah('Total', T); garis();
-  B.push({jenis:'grand', t:'Grand Total : ' + T, tinggi:true, tebalkan:.02});
+  B.push({jenis:'grand', t:'Grand Total : ' + T, tinggi:true, tebalkan:-.006});
   garis(); B.push({jenis:'ringkas', label:v('txPayMethod')+' :', t:T, dibawahT:'Grand Total : ' + T}); garis();
   B.push({t:' Barang yang dibeli, tidak dapat', ij:true});
   B.push({t:'ditukar/kembali, kecuali ada', tengah:true, ij:true});
@@ -592,12 +592,12 @@ function gambarStruk(k=1){
         if(khusus.includes(h)){
           const [d, bulat] = JALUR[h];
           g.save(); g.translate(xh, dasar - F); g.scale(F/100, F/100);
-          g.lineWidth = 8.5 + (b.tebalkan || 0) * 50; g.lineCap = g.lineJoin = 'round'; g.stroke(new Path2D(d));
+          g.lineWidth = 7.5 + (b.tebalkan || 0) * 50; g.lineCap = g.lineJoin = 'round'; g.stroke(new Path2D(d));
           if(bulat){ g.beginPath(); g.arc(bulat[0], bulat[1], 6.5, 0, 7); g.fill(); }
           g.restore();
         } else {
           g.fillText(h, xh, dasar);
-          if(b.tebalkan){ g.lineWidth = b.tebalkan * F; g.lineJoin = 'round'; g.strokeText(h, xh, dasar); }
+          if(b.tebalkan){ g.save(); if(b.tebalkan < 0) g.strokeStyle = '#fff'; g.lineWidth = Math.abs(b.tebalkan) * F; g.lineJoin = 'round'; g.strokeText(h, xh, dasar); g.restore(); }
           if(h === '-'){ g.lineWidth = 2; g.strokeText(h, xh, dasar); }
         }
       });
@@ -634,7 +634,7 @@ function gambarStruk(k=1){
 
 function keEscpos(c){
   const g = c.getContext('2d'), w = c.width, wb = w / 8;
-  const batas = w === 384 ? 155 : 135, out = [0x1b, 0x40];
+  const batas = w === 384 ? 122 : 110, out = [0x1b, 0x40];
   for(let y0 = 0; y0 < c.height; y0 += 128){
     const h = Math.min(128, c.height - y0), p = g.getImageData(0, y0, w, h).data;
     out.push(0x1d, 0x76, 0x30, 0, wb & 255, wb >> 8, h & 255, h >> 8);
