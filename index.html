@@ -530,15 +530,19 @@ function barisStruk(){
   const v = id => el(id).value, B = [];
   const teks = (t, o={}) => bungkus(t).forEach(x => B.push({t:x, ...o}));
   const garis = () => B.push({t:'-'.repeat(32)});
-  const jumlah = (label, nilai) => B.push({jenis:'ringkas', label:label+' :', t:String(nilai)});
+  const jumlah = (label, nilai) => B.push({jenis:'ringkas', label:label+' :', t:String(nilai), sx:1.12, sy:1.12});
   const kv = (k, val, w=11) => teks(k.padEnd(w) + ': ' + val);
-  teks(v('shopName') || 'Nama Toko', {tengah:true, tinggi:true, tebalkan:.04});
-  teks(v('shopAddr'), {tengah:true});
-  if(v('shopCode')) teks(v('shopCode'), {tengah:true, tebalkan:.05});
+  teks(v('shopName') || 'Nama Toko', {tengah:true, tinggi:true, tebalkan:.04, besar:1.12});
+  teks(v('shopAddr'), {tengah:true, besar:1.12});
+  if(v('shopCode')) teks(v('shopCode'), {tengah:true, tebalkan:.05, besar:1.12});
   B.push({t:''}); garis();
+  const awal = B.length;
   kv('Pelanggan', v('txCustomer') || '-');
   kv('Transaksi', fmtDate(v('txDate') || new Date()));
   kv('Karyawan', v('txCashier') || '-');
+  // huruf lebih tinggi; lebarnya dibatasi agar baris terpanjang tetap muat di kertas
+  const data = B.slice(awal), sx = Math.min(1.12, 32 / Math.max(...data.map(b => b.t.length)));
+  data.forEach(b => Object.assign(b, {sx, sy:1.12}));
   garis();
   let total = 0, jml = 0;
   if(!items.length) B.push({t:'Belum ada item', tengah:true});
@@ -551,13 +555,20 @@ function barisStruk(){
   });
   const T = rupiah(total);
   garis(); jumlah('Jumlah Item', jml); garis(); jumlah('Subtotal', T); garis(); jumlah('Total', T); garis();
-  B.push({jenis:'grand', t:'Grand Total : ' + T, tinggi:true, tebalkan:.045});
-  garis(); B.push({jenis:'ringkas', label:(v('txPayMethod') === 'TUNAI' ? 'Tunai' : v('txPayMethod'))+' :', t:T, dibawahT:'Grand Total : ' + T}); garis();
+  const gsx = Math.min(1.12, 32 / (('Grand Total : ' + T).length * .92));
+  B.push({jenis:'grand', t:'Grand Total : ' + T, tinggi:true, tebalkan:.045, sx:gsx, sy:1.12});
+  garis(); B.push({jenis:'ringkas', label:(v('txPayMethod') === 'TUNAI' ? 'Tunai' : v('txPayMethod'))+' :', t:T, dibawahT:'Grand Total : ' + T, dibawahSx:gsx}); garis();
+  const mulaiJanji = B.length;
   B.push({t:' Barang yang dibeli, tidak dapat', ij:true});
   B.push({t:'ditukar/kembali, kecuali ada', tengah:true, ij:true});
   B.push({t:'perjanjian', tengah:true, ij:true});
+  // baris pertama sudah selebar kertas, jadi hurufnya hanya ditinggikan
+  B.slice(mulaiJanji).forEach(b => b.sy = 1.12);
   garis();
+  const mulaiKontak = B.length;
   kv('Whatsapp', v('shopWa'), 10); kv('Instagram', v('shopIg'), 10);
+  const kontak = B.slice(mulaiKontak), kx = Math.min(1.12, 32 / Math.max(...kontak.map(b => b.t.length)));
+  kontak.forEach(b => Object.assign(b, {sx:kx, sy:1.12}));
   return B;
 }
 
@@ -573,15 +584,18 @@ function gambarStruk(k=1){
   const keluarga = el('font').value;
   const B = barisStruk();
   const c = document.createElement('canvas');
-  c.width = lebar * k; c.height = B.reduce((s,b) => s + H * (b.tinggi ? 2 : 1), 0) * k;
+  c.width = lebar * k; c.height = B.reduce((s,b) => s + H * (b.tinggi ? 2 : 1), Math.round(H * .2)) * k; // sisa ruang agar ekor huruf baris terakhir tidak terpotong
   const g = c.getContext('2d');
   g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = g.strokeStyle = '#000'; g.textBaseline = 'alphabetic';
   let y = 0;
   for(const b of B){
     const skala = b.jenis === 'ringkas' ? .9 : b.jenis === 'grand' ? .92 : 1;
-    const F = px * skala, lebarTeks = s => g.measureText(s).width;
-    g.setTransform(.5 * k, 0, 0, (b.tinggi ? 1 : .5) * k, 0, y * k);
+    // besar = pembesaran nama toko & nomor BC, dibatasi agar tidak melewati lebar kertas
+    const besar = Math.max(1, Math.min(b.besar || 1, 32 / (b.t.length || 1)));
+    const F = px * skala * besar, lebarTeks = s => g.measureText(s).width;
+    const sx = b.sx || 1, sy = b.sy || 1;
+    g.setTransform(.5 * k * sx, 0, 0, (b.tinggi ? 1 : .5) * k * sy, 0, (y + H * (1 - sy) * (b.tinggi ? 1 : .5)) * k);
     g.font = `${b.tebal ? 700 : 400} ${F}px ${keluarga}`;
     const dasar = H + F * .36;
     const tulis = (s, x) => {
@@ -606,22 +620,30 @@ function gambarStruk(k=1){
       if(b.dibawahT){ // titik dua tepat di bawah "t" pada Grand Total
         g.font = `400 ${px * .92}px ${keluarga}`;
         const s = b.dibawahT, n = s.lastIndexOf('t');
-        const tengahT = lebar * 2 - lebarTeks(s) + lebarTeks(s.slice(0, n)) + lebarTeks('t') / 2;
+        const tengahT = lebar * 2 - b.dibawahSx * (lebarTeks(s) - lebarTeks(s.slice(0, n)) - lebarTeks('t') / 2);
         g.font = `400 ${F}px ${keluarga}`;
         xl = tengahT - lebarTeks(b.label.slice(0, -1)) - lebarTeks(':') / 2;
       }
+      // titik dua tetap di kolom yang sama walau huruf diperbesar
+      if(!b.dibawahT) xl = 18 * px / 2 / sx - lebarTeks(b.label);
       tulis(b.label, xl);
-      tulis(b.t, lebar * 2 - lebarTeks(b.t));
-    } else if(b.jenis === 'grand') tulis(b.t, lebar * 2 - lebarTeks(b.t));
+      tulis(b.t, lebar * 2 / sx - lebarTeks(b.t));
+    } else if(b.jenis === 'grand') tulis(b.t, lebar * 2 / sx - lebarTeks(b.t));
     else {
-      let x = b.tengah ? (lebar * 2 - lebarTeks(b.t)) / 2 : 0;
+      let x = b.tengah ? (lebar * 2 / sx - lebarTeks(b.t)) / 2 : 0;
       // angka terakhir nomor toko tepat di bawah huruf A pada 79A
       const alamat = el('shopAddr').value, kode = el('shopCode').value, m = alamat.match(/\d[A-Za-z]\b/);
       const nama = el('shopName').value || 'Nama Toko';
       if(m && kode && alamat.length <= 32 && (b.t === kode || b.t === nama)){
         const col = (32 - alamat.length) / 2 + m.index + 1 - (kode.length - 1);
         const geser = (col - (32 - kode.length) / 2) * em;
-        if(col >= 0) x += geser;
+        if(col >= 0){
+          // huruf A bergeser karena alamat diperbesar, nama toko & nomor BC ikut
+          const a = Math.max(1, Math.min(1.12, 32 / alamat.length));
+          x += geser + (a - 1) * (m.index + 2 - alamat.length / 2) * em;
+          // nomor BC membesar ke kiri, ujung kanannya tetap di bawah huruf A
+          if(b.t === kode) x -= lebarTeks(b.t) * (1 - 1 / besar) / 2;
+        }
       }
       tulis(b.t, x);
     }
