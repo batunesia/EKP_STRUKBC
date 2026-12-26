@@ -531,10 +531,10 @@ function barisStruk(){
   const teks = (t, o={}) => bungkus(t).forEach(x => B.push({t:x, ...o}));
   const garis = () => B.push({t:'-'.repeat(32)});
   const jumlah = (label, nilai) => B.push({jenis:'ringkas', label:label+' :', t:String(nilai)});
-  const kv = (k, val, w=11) => teks(k.padEnd(w) + ': ' + val);
-  teks(v('shopName') || 'Nama Toko', {tengah:true, tinggi:true, tebalkan:.04});
+  const kv = (k, val, w=11) => teks(k.padEnd(w) + ': ' + val, {info: w === 11});
+  teks(v('shopName') || 'Nama Toko', {tengah:true, tinggi:true, tebalkan:.018});
   teks(v('shopAddr'), {tengah:true});
-  if(v('shopCode')) teks(v('shopCode'), {tengah:true, tebalkan:.05});
+  if(v('shopCode')) teks(v('shopCode'), {tengah:true, tebalkan:.02});
   B.push({t:''}); garis();
   kv('Pelanggan', v('txCustomer') || '-');
   kv('Transaksi', fmtDate(v('txDate') || new Date()));
@@ -544,14 +544,15 @@ function barisStruk(){
   if(!items.length) B.push({t:'Belum ada item', tengah:true});
   items.forEach(it => {
     total += it.price * it.qty; jml += it.qty;
-    teks(it.name, {tebal:true}); if(it.level) teks(it.level, {tebal:true});
+    teks(it.name, {tebalkan:.018}); if(it.level) teks(it.level, {tebalkan:.018});
     const kiri = ` ${it.qty} PCS x ${rupiah(it.price)}`, kanan = rupiah(it.price * it.qty);
-    if(kiri.length + kanan.length < 32) B.push({t: kiri + kanan.padStart(32 - kiri.length)});
+    const rapat = kiri.length + kanan.length > 30 ? kiri.trim() : kiri;
+    if(rapat.length + kanan.length <= 30) B.push({t: rapat + kanan.padStart(32 - rapat.length)});
     else { B.push({t:kiri}); B.push({t:kanan.padStart(32)}); }
   });
   const T = rupiah(total);
   garis(); jumlah('Jumlah Item', jml); garis(); jumlah('Subtotal', T); garis(); jumlah('Total', T); garis();
-  B.push({jenis:'grand', t:'Grand Total : ' + T, tinggi:true, tebalkan:.045});
+  B.push({jenis:'grand', t:'Grand Total : ' + T, tinggi:true, tebalkan:.02});
   garis(); B.push({jenis:'ringkas', label:v('txPayMethod')+' :', t:T, dibawahT:'Grand Total : ' + T}); garis();
   B.push({t:' Barang yang dibeli, tidak dapat', ij:true});
   B.push({t:'ditukar/kembali, kecuali ada', tengah:true, ij:true});
@@ -579,7 +580,7 @@ function gambarStruk(k=1){
   g.fillStyle = g.strokeStyle = '#000'; g.textBaseline = 'alphabetic';
   let y = 0;
   for(const b of B){
-    const skala = b.jenis === 'ringkas' ? .9 : b.jenis === 'grand' ? .92 : 1;
+    const skala = b.jenis === 'ringkas' ? .95 : b.jenis === 'grand' ? .96 : b.info ? Math.min(1.05, 32 / b.t.length) : 1;
     const F = px * skala, lebarTeks = s => g.measureText(s).width;
     g.setTransform(.5 * k, 0, 0, (b.tinggi ? 1 : .5) * k, 0, y * k);
     g.font = `${b.tebal ? 700 : 400} ${F}px ${keluarga}`;
@@ -604,7 +605,7 @@ function gambarStruk(k=1){
     if(b.jenis === 'ringkas'){
       let xl = 18 * px / 2 - lebarTeks(b.label); // titik dua di kolom ke-18
       if(b.dibawahT){ // titik dua tepat di bawah "t" pada Grand Total
-        g.font = `400 ${px * .92}px ${keluarga}`;
+        g.font = `400 ${px * .96}px ${keluarga}`;
         const s = b.dibawahT, n = s.lastIndexOf('t');
         const tengahT = lebar * 2 - lebarTeks(s) + lebarTeks(s.slice(0, n)) + lebarTeks('t') / 2;
         g.font = `400 ${F}px ${keluarga}`;
