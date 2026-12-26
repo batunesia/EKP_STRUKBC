@@ -532,9 +532,9 @@ function barisStruk(){
   const garis = () => B.push({t:'-'.repeat(32)});
   const jumlah = (label, nilai) => B.push({jenis:'ringkas', label:label+' :', t:String(nilai)});
   const kv = (k, val, w=11) => teks(k.padEnd(w) + ': ' + val, {info: w === 11});
-  teks(v('shopName') || 'Nama Toko', {tengah:true, tinggi:true, tebalkan:-.006});
-  teks(v('shopAddr'), {tengah:true});
-  if(v('shopCode')) teks(v('shopCode'), {tengah:true, tebalkan:-.006, kode:true});
+  teks(v('shopName') || 'Nama Toko', {tengah:true, tinggi:true, tebalkan:.008});
+  teks(v('shopAddr'), {tengah:true, tebalkan:-.0035});
+  if(v('shopCode')) teks(v('shopCode'), {tengah:true, tebalkan:.008, kode:true});
   B.push({t:''}); garis();
   kv('Pelanggan', v('txCustomer') || '-');
   kv('Transaksi', fmtDate(v('txDate') || new Date()));
@@ -544,7 +544,7 @@ function barisStruk(){
   if(!items.length) B.push({t:'Belum ada item', tengah:true});
   items.forEach(it => {
     total += it.price * it.qty; jml += it.qty;
-    teks(it.name, {tebalkan:-.006}); if(it.level) teks(it.level, {tebalkan:-.006});
+    teks(it.name, {tebalkan:.018}); if(it.level) teks(it.level, {tebalkan:.018});
     const kiri = ` ${it.qty} PCS x ${rupiah(it.price)}`, kanan = rupiah(it.price * it.qty);
     const rapat = kiri.length + kanan.length > 30 ? kiri.trim() : kiri;
     if(rapat.length + kanan.length <= 30) B.push({t: rapat + kanan.padStart(32 - rapat.length)});
@@ -580,7 +580,7 @@ function gambarStruk(k=1){
   g.fillStyle = g.strokeStyle = '#000'; g.textBaseline = 'alphabetic';
   let y = 0;
   for(const b of B){
-    const skala = b.jenis === 'ringkas' ? (b.dibawahT ? .95 : 1.02) : b.jenis === 'grand' ? 1.03 : b.info ? Math.min(1.05, 32 / b.t.length) : b.kode ? Math.min(1.08, 32 / b.t.length) : 1;
+    const skala = b.jenis === 'ringkas' ? (b.dibawahT ? .95 : 1.08) : b.jenis === 'grand' ? 1.03 : b.info ? Math.min(1.05, 32 / b.t.length) : b.kode ? Math.min(1.08, 32 / b.t.length) : 1;
     const F = px * skala, lebarTeks = s => g.measureText(s).width;
     g.setTransform(.5 * k, 0, 0, (b.tinggi ? 1 : .5) * k, 0, y * k);
     g.font = `${b.tebal ? 700 : 400} ${F}px ${keluarga}`;
