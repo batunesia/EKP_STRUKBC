@@ -534,7 +534,7 @@ function barisStruk(){
   const kv = (k, val, w=11) => teks(k.padEnd(w) + ': ' + val, {info: w === 11});
   teks(v('shopName') || 'Nama Toko', {tengah:true, tinggi:true, tebalkan:-.006});
   teks(v('shopAddr'), {tengah:true});
-  if(v('shopCode')) teks(v('shopCode'), {tengah:true, tebalkan:-.006});
+  if(v('shopCode')) teks(v('shopCode'), {tengah:true, tebalkan:-.006, kode:true});
   B.push({t:''}); garis();
   kv('Pelanggan', v('txCustomer') || '-');
   kv('Transaksi', fmtDate(v('txDate') || new Date()));
@@ -544,7 +544,7 @@ function barisStruk(){
   if(!items.length) B.push({t:'Belum ada item', tengah:true});
   items.forEach(it => {
     total += it.price * it.qty; jml += it.qty;
-    teks(it.name, {tebalkan:.006}); if(it.level) teks(it.level, {tebalkan:.006});
+    teks(it.name, {tebalkan:-.006}); if(it.level) teks(it.level, {tebalkan:-.006});
     const kiri = ` ${it.qty} PCS x ${rupiah(it.price)}`, kanan = rupiah(it.price * it.qty);
     const rapat = kiri.length + kanan.length > 30 ? kiri.trim() : kiri;
     if(rapat.length + kanan.length <= 30) B.push({t: rapat + kanan.padStart(32 - rapat.length)});
@@ -552,7 +552,7 @@ function barisStruk(){
   });
   const T = rupiah(total);
   garis(); jumlah('Jumlah Item', jml); garis(); jumlah('Subtotal', T); garis(); jumlah('Total', T); garis();
-  B.push({jenis:'grand', t:'Grand Total : ' + T, tinggi:true, tebalkan:-.006});
+  B.push({jenis:'grand', t:'Grand Total : ' + T, tinggi:true, tebalkan:.008});
   garis(); B.push({jenis:'ringkas', label:v('txPayMethod')+' :', t:T, dibawahT:'Grand Total : ' + T}); garis();
   B.push({t:' Barang yang dibeli, tidak dapat', ij:true});
   B.push({t:'ditukar/kembali, kecuali ada', tengah:true, ij:true});
@@ -580,7 +580,7 @@ function gambarStruk(k=1){
   g.fillStyle = g.strokeStyle = '#000'; g.textBaseline = 'alphabetic';
   let y = 0;
   for(const b of B){
-    const skala = b.jenis === 'ringkas' ? .95 : b.jenis === 'grand' ? .96 : b.info ? Math.min(1.05, 32 / b.t.length) : 1;
+    const skala = b.jenis === 'ringkas' ? (b.dibawahT ? .95 : 1.02) : b.jenis === 'grand' ? 1.03 : b.info ? Math.min(1.05, 32 / b.t.length) : b.kode ? Math.min(1.08, 32 / b.t.length) : 1;
     const F = px * skala, lebarTeks = s => g.measureText(s).width;
     g.setTransform(.5 * k, 0, 0, (b.tinggi ? 1 : .5) * k, 0, y * k);
     g.font = `${b.tebal ? 700 : 400} ${F}px ${keluarga}`;
@@ -597,6 +597,8 @@ function gambarStruk(k=1){
           g.restore();
         } else {
           g.fillText(h, xh, dasar);
+          const tipis = b.tebalkan === undefined && h !== '-' ? -.002 : 0;
+          if(tipis){ g.save(); g.strokeStyle = '#fff'; g.lineWidth = -tipis * F; g.lineJoin = 'round'; g.strokeText(h, xh, dasar); g.restore(); }
           if(b.tebalkan){ g.save(); if(b.tebalkan < 0) g.strokeStyle = '#fff'; g.lineWidth = Math.abs(b.tebalkan) * F; g.lineJoin = 'round'; g.strokeText(h, xh, dasar); g.restore(); }
           if(h === '-'){ g.lineWidth = 2; g.strokeText(h, xh, dasar); }
         }
@@ -605,7 +607,7 @@ function gambarStruk(k=1){
     if(b.jenis === 'ringkas'){
       let xl = 18 * px / 2 - lebarTeks(b.label); // titik dua di kolom ke-18
       if(b.dibawahT){ // titik dua tepat di bawah "t" pada Grand Total
-        g.font = `400 ${px * .96}px ${keluarga}`;
+        g.font = `400 ${px * 1.03}px ${keluarga}`;
         const s = b.dibawahT, n = s.lastIndexOf('t');
         const tengahT = lebar * 2 - lebarTeks(s) + lebarTeks(s.slice(0, n)) + lebarTeks('t') / 2;
         g.font = `400 ${F}px ${keluarga}`;
@@ -622,7 +624,9 @@ function gambarStruk(k=1){
       if(m && kode && alamat.length <= 32 && (b.t === kode || b.t === nama)){
         const col = (32 - alamat.length) / 2 + m.index + 1 - (kode.length - 1);
         const geser = (col - (32 - kode.length) / 2) * em;
-        if(col >= 0) x += geser;
+        if(col >= 0) x = b.t === kode
+          ? (lebar * 2 - alamat.length * em) / 2 + (m.index + 1.5) * em - lebarTeks(kode) + lebarTeks(kode.slice(-1)) / 2
+          : x + geser;
       }
       tulis(b.t, x);
     }
