@@ -632,7 +632,10 @@ function gambarStruk(k=1){
       // titik dua tetap di kolom yang sama walau huruf diperbesar
       if(!b.dibawahT) xl = 18 * px / 2 / sx - lebarTeks(b.label);
       tulis(b.label, xl);
-      tulis(b.t, lebar * 2 / sx - lebarTeks(b.t));
+      // isian (angka di kanan) sedikit lebih besar daripada labelnya, garis dasarnya tetap sama
+      const m = 1.12, t = g.getTransform();
+      g.setTransform(t.a * m, 0, 0, t.d * m, 0, t.f - dasar * t.d * (m - 1));
+      tulis(b.t, lebar * 2 / (sx * m) - lebarTeks(b.t));
     } else if(b.jenis === 'grand') tulis(b.t, lebar * 2 / sx - lebarTeks(b.t));
     else {
       let x = b.tengah ? (lebar * 2 / sx - lebarTeks(b.t)) / 2 : 0;
