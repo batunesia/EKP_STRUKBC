@@ -227,7 +227,7 @@
     <label>Alamat</label>
     <input id="shopAddr" value="Jl. Diponegoro No 79A Batu">
     <label>Nomor Toko</label>
-    <input id="shopCode" value="BC.260711.00479">
+    <input id="shopCode" value="BC.261226.01117">
     <div class="row2">
       <div>
         <label>WhatsApp</label>
@@ -495,7 +495,7 @@ const SIMPAN = ['shopName','shopAddr','shopCode','shopWa','shopIg','txCashier','
 const el = id => document.getElementById(id);
 let tanggalDiubah = false, karakteristik = null, perangkat = null;
 el('txDate').addEventListener('input', () => tanggalDiubah = true);
-try { const s = JSON.parse(localStorage.getItem('struk') || '{}'); SIMPAN.forEach(i => { if(i in s) el(i).value = s[i]; }); } catch(e) {}
+try { const s = JSON.parse(localStorage.getItem('struk') || '{}'); SIMPAN.forEach(i => { if(i === 'shopCode' && s[i] === 'BC.260711.00479') return; if(i in s) el(i).value = s[i]; }); } catch(e) {}
 SIMPAN.forEach(i => el(i).addEventListener('change', () => {
   try { localStorage.setItem('struk', JSON.stringify(Object.fromEntries(SIMPAN.map(k => [k, el(k).value])))); } catch(e) {}
 }));
@@ -548,10 +548,13 @@ function barisStruk(){
   if(!items.length) B.push({t:'Belum ada item', tengah:true});
   items.forEach(it => {
     total += it.price * it.qty; jml += it.qty;
+    const mulaiItem = B.length;
     teks(it.name, {tebal:true}); if(it.level) teks(it.level, {tebal:true});
     const kiri = ` ${it.qty} PCS x ${rupiah(it.price)}`, kanan = rupiah(it.price * it.qty);
     if(kiri.length + kanan.length < 32) B.push({t: kiri + kanan.padStart(32 - kiri.length)});
     else { B.push({t:kiri}); B.push({t:kanan.padStart(32)}); }
+    // nama barang dan baris PCS diperbesar, lebarnya dibatasi agar tetap muat
+    B.slice(mulaiItem).forEach(b => Object.assign(b, {sx:Math.min(1.12, 32 / b.t.length), sy:1.12}));
   });
   const T = rupiah(total);
   garis(); jumlah('Jumlah Item', jml); garis(); jumlah('Subtotal', T); garis(); jumlah('Total', T); garis();
