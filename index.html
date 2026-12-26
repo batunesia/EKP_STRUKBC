@@ -552,7 +552,7 @@ function barisStruk(){
   const T = rupiah(total);
   garis(); jumlah('Jumlah Item', jml); garis(); jumlah('Subtotal', T); garis(); jumlah('Total', T); garis();
   B.push({jenis:'grand', t:'Grand Total : ' + T, tinggi:true, tebalkan:.045});
-  garis(); B.push({jenis:'ringkas', label:v('txPayMethod')+' :', t:T, dibawahT:'Grand Total : ' + T}); garis();
+  garis(); B.push({jenis:'ringkas', label:(v('txPayMethod') === 'TUNAI' ? 'Tunai' : v('txPayMethod'))+' :', t:T, dibawahT:'Grand Total : ' + T}); garis();
   B.push({t:' Barang yang dibeli, tidak dapat', ij:true});
   B.push({t:'ditukar/kembali, kecuali ada', tengah:true, ij:true});
   B.push({t:'perjanjian', tengah:true, ij:true});
