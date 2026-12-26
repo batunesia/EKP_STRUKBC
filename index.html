@@ -645,6 +645,13 @@ function gambarStruk(k=1){
           if(b.t === kode) x -= lebarTeks(b.t) * (1 - 1 / besar) / 2;
         }
       }
+      // huruf terakhir nama toko (r) tepat di atas angka 7 pada 79A
+      if(m && alamat.length <= 32 && b.t === nama){
+        const a = Math.max(1, Math.min(1.12, 32 / alamat.length));
+        const tengah7 = lebar - alamat.length * em * a / 2 + (m.index - .5) * em * a;
+        const posisi = tengah7 - (nama.length - .5) * em * besar;
+        if(posisi >= 0) x = posisi;
+      }
       tulis(b.t, x);
     }
     y += H * (b.tinggi ? 2 : 1);
